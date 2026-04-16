@@ -16,13 +16,38 @@ public class Filosofo extends Thread {
 
     private void pensar() throws InterruptedException {
         System.out.println(nome + " ESTÁ PENSANDO");
-        Thread.sleep((int) (Math.random() * 2000));
+        Thread.sleep(2000);
     }
 
     private void comer() throws InterruptedException {
         System.out.println(nome + " ESTÁ COMENDO");
-        Thread.sleep((int) (Math.random() * 2000));
+        Thread.sleep(2000);
         vezesComeu++;
+    }
+
+    private void requisitarGarfo() throws InterruptedException {
+        System.out.println(nome + " ESTÁ SOLICITANDO OS GARFOS");
+
+        while (true) {
+            esquerda.acquire();
+            System.out.println(nome + " PEGOU O GARFO ESQUERDO");
+
+            if (direita.tryAcquire()) {
+                System.out.println(nome + " PEGOU O GARFO DIREITO");
+                return;
+            }
+
+            System.out.println(nome + " NÃO CONSEGUIU O GARFO DIREITO, SOLTANDO O ESQUERDO");
+            esquerda.release();
+
+            Thread.sleep(500);
+        }
+    }
+
+    private void soltarGarfo() {
+        esquerda.release();
+        direita.release();
+        System.out.println(nome + " SOLTOU OS GARFOS");
     }
 
     public void run() {
@@ -30,23 +55,16 @@ public class Filosofo extends Thread {
             while (true) {
                 pensar();
 
-                esquerda.acquire();
-                System.out.println(nome + " PEGOU O GARFO ESQUERDO");
-
-                direita.acquire();
-                System.out.println(nome + " PEGOU O GARFO DIREITO");
+                requisitarGarfo();
 
                 comer();
-                esquerda.release();
-                direita.release();
+                soltarGarfo();
 
-                System.out.println(nome + " SOLTOU OS GARFOS");
                 System.out.println("VEZES QUE " + nome + " COMEU: " + vezesComeu + "\n");
 
                 if (breakRun()) {
                     break;
                 }
-
             }
         } catch (InterruptedException e) {
             e.printStackTrace();
